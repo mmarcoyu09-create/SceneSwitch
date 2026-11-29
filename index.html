@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SceneSwitch – compare one scene, three ways</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;800&family=Fira+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a production office tool, clear and calm, numbers first
+   IDEA: a call sheet / timetable: scenarios as columns, figures hanging large
+   PICTURE: three live columns with CO2 bars and expected cost, red marks the pick
+   COLOUR and TYPE: cool grey, ink, petrol accent; Bitter + Fira Sans
+   LAYOUT: thick top rule, inputs in one column left, live board right; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#EEF2F5,#0E161D);--ink:light-dark(#101820,#EEF2F5);--grey:light-dark(#D3DBE2,#24313C);--mute:light-dark(#56626E,#A9B6C1);--red:light-dark(#0B6E79,#4FB3BD);--accent:#E69F00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Fira Sans',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1340px;margin:0 auto}
+header.band{border-top:10px solid var(--red);padding-bottom:12px}
+h1{font:800 clamp(30px,4.6vw,50px)/1.1 Bitter;margin:0 0 8px;text-wrap:balance}
+h2{font:800 22px/1.2 Bitter;margin:0 0 12px}
+.lede{max-width:70ch;color:var(--mute);margin:0}
+.note{font-size:13px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+form{display:grid;gap:10px;border-top:3px solid var(--ink);padding-top:14px}
+fieldset{border:0;padding:0;margin:0 0 6px;display:grid;gap:8px}
+legend{font-weight:600;margin-bottom:4px}
+label{display:grid;grid-template-columns:minmax(0,1fr) 96px;align-items:center;gap:10px;font-size:14px}
+input{font:16px 'Fira Sans';padding:8px 10px;min-height:44px;width:100%;border:1px solid var(--mute);background:var(--bg);color:var(--ink);text-align:right;border-radius:0}
+input:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button{font:600 15px 'Fira Sans';min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:3px solid var(--ink)}
+.col{padding:14px 16px 18px;border-left:1px solid var(--grey)}
+.col:first-child{border-left:0}
+.col.pick{background:light-dark(#DDEFF0,#12323A)}
+.tag{font-size:13px;font-weight:600;color:var(--mute)}
+.col.pick .tag{color:var(--red)}
+.col h3{font:800 19px/1.2 Bitter;margin:4px 0 10px}
+.big{font:800 clamp(30px,4vw,46px)/1 Bitter;white-space:nowrap}
+.unit{font-size:14px;font-weight:600;color:var(--mute)}
+.rows{margin:12px 0 0;display:grid;gap:6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;font-size:14px}
+.row span:last-child{white-space:nowrap;text-align:right}
+.bar{height:10px;background:var(--grey);margin:6px 0 14px}
+.bar i{display:block;height:100%;background:var(--ink)}
+.col.pick .bar i{background:var(--red)}
+.split{display:grid;gap:3px;margin-top:6px}
+.split div{display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:13px;color:var(--mute)}
+.verdict{margin-top:20px;padding:16px 18px;border-left:6px solid var(--red);background:var(--grey)}
+.verdict p{margin:0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--grey);text-align:left;vertical-align:top}
+th{font-weight:600}
+td.n{text-align:right;white-space:nowrap}
+pre,.scroll{overflow-x:auto}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.board{grid-template-columns:minmax(0,1fr)}.col{border-left:0;border-top:1px solid var(--grey)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<header class="band">
+<h1>SceneSwitch: one scene, three ways to shoot it</h1>
+<p class="lede">Prototype for the line producer at pre-production, before travel and studio are booked. Change the inputs and the three scenarios update side by side: carbon, expected cost including weather reshoot risk, and crew days.</p>
+<p class="note">Hypothetical case, declared as such: a Milan production SME shooting the beach scene of a 30-second commercial in Sicily. All costs are illustrative assumptions you can overwrite.</p>
+</header>
+
+<main class="band grid">
+<form id="f" autocomplete="off">
+<fieldset><legend>The scene</legend>
+<label for="crew">Total crew<input id="crew" type="number" min="2" value="12"></label>
+<label for="days">Shoot days<input id="days" type="number" min="1" value="2"></label>
+<label for="key">Key crew from Milan (B)<input id="key" type="number" min="1" value="6"></label>
+<label for="risk">Weather reshoot risk %<input id="risk" type="number" min="0" max="100" value="25"></label>
+</fieldset>
+<fieldset><legend>Distances, km one way</legend>
+<label for="air">Flight Milan–Palermo<input id="air" type="number" value="890"></label>
+<label for="rail">Train Milan–Palermo<input id="rail" type="number" value="1500"></label>
+<label for="road">Van Milan–Palermo<input id="road" type="number" value="1500"></label>
+</fieldset>
+<fieldset><legend>Rates, € (your own, never uploaded)</legend>
+<label for="rate">Crew day rate<input id="rate" type="number" value="350"></label>
+<label for="lrate">Local crew day rate<input id="lrate" type="number" value="300"></label>
+<label for="hotel">Hotel per night<input id="hotel" type="number" value="110"></label>
+<label for="led">LED stage per day<input id="led" type="number" value="8000"></label>
+<label for="kwh">LED stage kWh per day<input id="kwh" type="number" value="500"></label>
+<label for="fare">Flight, return, per person<input id="fare" type="number" value="250"></label>
+<label for="tkt">Train, return, per person<input id="tkt" type="number" value="200"></label>
+<label for="vanc">Van trip (fuel, tolls, ferry)<input id="vanc" type="number" value="1500"></label>
+</fieldset>
+<div><button type="button" id="low">Try low-cost prices</button></div>
+<button type="button" id="reset">Reset to case values</button>
+</form>
+
+<section aria-live="polite">
+<div class="board" id="board"></div>
+<div class="verdict" id="verdict"></div>
+</section>
+</main>
+
+<section class="band">
+<h2>Hypotheses behind each scenario</h2>
+<table class="stack"><thead><tr><th>Scenario</th><th>Travel</th><th>Gear and power</th><th>Main risk</th></tr></thead><tbody>
+<tr><td>A · Location, all fly</td><td>Whole crew flies; gear driven by van from Milan; 1 travel day</td><td>Own kit; diesel generator 75 L/day</td><td>Weather: lost day means full crew, hotel and generator again</td></tr>
+<tr><td>B · Location, smart travel</td><td>Key crew by train (1 day each way); rest hired in Palermo</td><td>Kit rented locally (€1,500/day); generator 75 L/day</td><td>Weather, on a smaller travelling crew; longer travel time</td></tr>
+<tr><td>C · LED wall in Milan</td><td>2-person plate unit by train captures the real beach; crew stays home</td><td>~40 m² LED stage on Italian grid; environment build €4,000</td><td>Creative fit: wide shots and real sea look; no weather risk</td></tr>
+</tbody></table>
+
+<h2 style="margin-top:28px">Emission factors used</h2>
+<table class="stack"><thead><tr><th>Item</th><th>Factor</th><th>Source</th></tr></thead><tbody>
+<tr><td>Flight, domestic, with radiative forcing</td><td class="n">0.229 kg/pkm</td><td>UK DESNZ/Defra conversion factors 2026</td></tr>
+<tr><td>Rail, national</td><td class="n">0.035 kg/pkm</td><td>UK Defra (prudent proxy; Trenitalia shows per-trip CO₂ via UIC EcoPassenger)</td></tr>
+<tr><td>Van, diesel</td><td class="n">0.250 kg/km</td><td>UK Defra conversion factors</td></tr>
+<tr><td>Hotel night, Italy</td><td class="n">23.9 kg/night</td><td>NZ Ministry for the Environment, Italy hotel factor (2023)</td></tr>
+<tr><td>Diesel, generator</td><td class="n">2.66 kg/L</td><td>UK Defra, 100% mineral diesel</td></tr>
+<tr><td>Electricity, Italian consumption</td><td class="n">0.20 kg/kWh</td><td>ISPRA, Rapporto 430/2026 (2025 estimate)</td></tr>
+</tbody></table>
+<p class="note">LED stage energy benchmark: Filmakademie Baden-Württemberg measured a ~40 m² LED wall at a 4.6 kW average. Travel is ~65% of reported screen-industry emissions (BAFTA albert, Accelerate 2025).</p>
+</section>
+
+<script>
+{
+const F={fly:.229,rail:.035,van:.25,hotel:23.9,diesel:2.66,elec:.20};
+const ids=['crew','days','key','risk','air','rail','road','rate','lrate','hotel','led','kwh','fare','vanc','tkt'];
+const defaults={};ids.forEach(i=>defaults[i]=document.getElementById(i).value);
+const v=i=>Math.max(0,+document.getElementById(i).value||0);
+const eur=n=>'€'+Math.round(n).toLocaleString('en-GB');
+const kg=n=>Math.round(n).toLocaleString('en-GB');
+const PD=50;
+function model(){
+ const c=v('crew'),d=v('days'),k=Math.min(v('key'),c),r=v('risk')/100,rate=v('rate'),lr=v('lrate'),h=v('hotel');
+ const A={id:'A',name:'Location, all fly'};
+ const nA=d+1;
+ A.co2={'Flights':c*2*v('air')*F.fly,'Van':2*v('road')*F.van,'Hotels':c*nA*F.hotel,'Generator':75*d*F.diesel};
+ A.cost=c*v('fare')+v('vanc')+c*nA*(h+PD)+400*d+1000+c*(d+1)*rate;
+ A.risk=r*(c*(rate+h+PD)+400);A.days=c*(d+1);
+ const B={id:'B',name:'Location, smart travel'};
+ const nB=d+2,loc=c-k;
+ B.co2={'Trains':k*2*v('rail')*F.rail,'Local van':300*F.van,'Hotels':k*nB*F.hotel,'Generator':75*d*F.diesel};
+ B.cost=k*v('tkt')+1500*d+300+k*nB*(h+PD)+400*d+1000+k*(d+2)*rate+loc*d*lr;
+ B.risk=r*(k*(rate+h+PD)+loc*lr+1500+400);B.days=k*(d+2)+loc*d;
+ const C={id:'C',name:'LED wall in Milan'};
+ C.co2={'Plate unit train':2*2*v('rail')*F.rail,'Hotels':4*F.hotel,'Studio power':v('kwh')*d*F.elec};
+ C.cost=v('led')*d+4000+2*v('tkt')+4*(h+PD)+4*rate+c*d*rate;
+ C.risk=0;C.days=c*d+4;
+ return [A,B,C].map(s=>({...s,tot:Object.values(s.co2).reduce((a,b)=>a+b,0),exp:s.cost+s.risk}));
+}
+function draw(){
+ const S=model(),max=Math.max(...S.map(s=>s.tot))||1,minE=Math.min(...S.map(s=>s.exp));
+ const score=s=>s.tot/max+ s.exp/minE;
+ const pick=S.reduce((a,b)=>score(b)<score(a)?b:a);
+ document.getElementById('board').innerHTML=S.map(s=>`
+ <div class="col${s===pick?' pick':''}">
+  <div class="tag">Scenario ${s.id}${s===pick?' · best balance':''}</div>
+  <h3>${s.name}</h3>
+  <div class="big">${kg(s.tot)}</div><div class="unit">kg CO₂e</div>
+  <div class="bar"><i style="width:${(s.tot/max*100).toFixed(1)}%"></i></div>
+  <div class="split">${Object.entries(s.co2).map(([n,x])=>`<div><span>${n}</span><span>${kg(x)}</span></div>`).join('')}</div>
+  <div class="rows">
+   <div class="row"><span>Budget</span><span>${eur(s.cost)}</span></div>
+   <div class="row"><span>Reshoot risk, expected</span><span>${eur(s.risk)}</span></div>
+   <div class="row"><strong>Expected cost</strong><strong>${eur(s.exp)}</strong></div>
+   <div class="row"><span>Crew days</span><span>${s.days}</span></div>
+  </div>
+ </div>`).join('');
+ const A=S[0];
+ document.getElementById('verdict').innerHTML=`<p><strong>Scenario ${pick.id} gives the best balance of carbon and expected cost.</strong> Compared with flying everyone (A), it saves ${kg(A.tot-pick.tot)} kg CO₂e (${Math.round((1-pick.tot/A.tot)*100)}%) and ${eur(A.exp-pick.exp)} in expected cost. ${pick.id==='C'?'The trade-off: the real beach becomes captured plates on a wall, so the director should approve the look first.':pick.id==='A'?'Flying is justified here only if the schedule cannot absorb train travel.':'The real location stays in the film, which is the creative call the producer keeps.'}</p>`;
+}
+document.getElementById('f').addEventListener('input',draw);
+document.getElementById('reset').addEventListener('click',()=>{ids.forEach(i=>document.getElementById(i).value=defaults[i]);draw()});
+document.getElementById('low').addEventListener('click',()=>{document.getElementById('fare').value=100;document.getElementById('vanc').value=900;document.getElementById('tkt').value=120;draw()});
+draw();
+}
+</script>
+</body></html>
